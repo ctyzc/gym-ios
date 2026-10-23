@@ -36,7 +36,7 @@ fi
 log "=== переустановка (последняя успешная: $( (( last > 0 )) && date -r "$last" '+%Y-%m-%d %H:%M' || echo никогда))"
 
 # iPhone должен быть доступен — по Wi‑Fi или кабелю
-if ! xcrun devicectl list devices 2>/dev/null | grep "$PHONE_UDID" | grep -q "available"; then
+if ! xcrun devicectl list devices 2>/dev/null | grep "$PHONE_UDID" | grep -qE "available|connected"; then
   log "iPhone недоступен — повторю через час"
   exit 1
 fi
@@ -69,7 +69,7 @@ fi
 log "установлено на iPhone"
 
 # Часы: ставим напрямую, если видны (иначе iPhone сам обновит приложение на часах)
-WATCH_UDID=$(xcrun devicectl list devices 2>/dev/null | awk '/Watch/ && /available/ && /physical/ {for (i=1;i<=NF;i++) if ($i ~ /^[0-9A-F-]{25,}$/) print $i}' | head -1)
+WATCH_UDID=$(xcrun devicectl list devices 2>/dev/null | awk '/Watch/ && (/available/ || /connected/) && /physical/ {for (i=1;i<=NF;i++) if ($i ~ /^[0-9A-F-]{25,}$/) print $i}' | head -1)
 if [[ -n "$WATCH_UDID" ]]; then
   xcrun devicectl device install app --device "$WATCH_UDID" "$APP/Watch/GymWatch.app" && log "установлено на часы" || log "на часы поставить не удалось — обновятся через iPhone"
 fi
