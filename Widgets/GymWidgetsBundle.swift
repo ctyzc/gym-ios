@@ -10,6 +10,12 @@ struct GymWidgetsBundle: WidgetBundle {
 
 private let lime = Color(red: 198 / 255, green: 244 / 255, blue: 50 / 255)
 private let muted = Color(red: 139 / 255, green: 146 / 255, blue: 161 / 255)
+private let chip = Color.white.opacity(0.12)
+
+private func fmt(_ v: Double) -> String {
+    let r = (v * 10).rounded() / 10
+    return r == r.rounded() ? String(Int(r)) : String(r)
+}
 
 /// Таймер: обратный отсчёт отдыха или время тренировки. Тикает сам, без обновлений из приложения.
 private struct Clock: View {
@@ -29,7 +35,7 @@ struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutAttributes.self) { ctx in
             LockScreenView(ctx: ctx)
-                .activityBackgroundTint(Color(red: 0.08, green: 0.09, blue: 0.11))
+                .activityBackgroundTint(Color(red: 0.06, green: 0.07, blue: 0.08))
                 .activitySystemActionForegroundColor(lime)
         } dynamicIsland: { ctx in
             DynamicIsland {
@@ -53,7 +59,7 @@ struct WorkoutLiveActivity: Widget {
                             Text(ctx.state.exercise).font(.headline).lineLimit(1)
                             Text(ctx.state.detail).font(.subheadline).foregroundStyle(muted).lineLimit(1)
                         }
-                        Buttons(ctx: ctx)
+                        Actions(ctx: ctx)
                     }
                 }
             } compactLeading: {
@@ -71,15 +77,16 @@ struct WorkoutLiveActivity: Widget {
     }
 }
 
-private struct Buttons: View {
+/// Кнопки отдыха и отметки подхода.
+private struct Actions: View {
     let ctx: ActivityViewContext<WorkoutAttributes>
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             if resting(ctx.state) {
                 Button(intent: AddRestIntent()) { Text("+30 с").frame(maxWidth: .infinity) }
-                    .tint(.gray)
+                    .tint(chip)
                 Button(intent: SkipRestIntent()) { Text("Дальше").frame(maxWidth: .infinity) }
-                    .tint(.gray)
+                    .tint(chip)
             }
             if ctx.state.done < ctx.state.total {
                 Button(intent: CompleteSetIntent()) {
@@ -90,35 +97,67 @@ private struct Buttons: View {
             }
         }
         .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
         .font(.subheadline.weight(.semibold))
+        .lineLimit(1)
+    }
+}
+
+/// «− 70 кг +» — меняет значение текущего подхода.
+private struct ValueStepper<Down: AppIntent, Up: AppIntent>: View {
+    let value: String
+    let unit: String
+    let down: Down
+    let up: Up
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(intent: down) { Image(systemName: "minus").frame(width: 30, height: 30) }
+            VStack(spacing: -2) {
+                Text(value).font(.title3.monospacedDigit().weight(.bold)).foregroundStyle(.white)
+                Text(unit).font(.caption2).foregroundStyle(muted)
+            }
+            .frame(maxWidth: .infinity)
+            Button(intent: up) { Image(systemName: "plus").frame(width: 30, height: 30) }
+        }
+        .buttonStyle(.plain)
+        .font(.subheadline.weight(.bold))
+        .foregroundStyle(lime)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 2)
+        .background(chip, in: Capsule())
     }
 }
 
 private struct LockScreenView: View {
     let ctx: ActivityViewContext<WorkoutAttributes>
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(resting(ctx.state) ? "Отдых" : ctx.attributes.dayName).font(.caption).foregroundStyle(muted)
-                    Clock(state: ctx.state).font(.largeTitle.monospacedDigit().weight(.heavy)).foregroundStyle(lime)
+        let s = ctx.state
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(resting(s) ? "Отдых" : ctx.attributes.dayName).font(.caption2).foregroundStyle(muted)
+                    Clock(state: s).font(.title.monospacedDigit().weight(.heavy)).foregroundStyle(lime)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("Подходы").font(.caption).foregroundStyle(muted)
-                    Text("\(ctx.state.done)/\(ctx.state.total)").font(.title2.monospacedDigit().weight(.bold)).foregroundStyle(.white)
+                .frame(width: 92, alignment: .leading)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(s.exercise).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text(s.setLabel.isEmpty ? s.detail : "\(s.setLabel) · всего \(s.done)/\(s.total)")
+                        .font(.caption).foregroundStyle(muted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            if s.done < s.total, !s.setLabel.isEmpty {
+                HStack(spacing: 8) {
+                    if let w = s.weight {
+                        ValueStepper(value: fmt(w), unit: s.unit, down: WeightDownIntent(), up: WeightUpIntent())
+                    }
+                    ValueStepper(value: s.reps.map(String.init) ?? "–", unit: "повт", down: RepsDownIntent(), up: RepsUpIntent())
                 }
             }
-            if let start = ctx.state.restStart, let end = ctx.state.restEnd, end > .now {
-                ProgressView(timerInterval: start...end, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
-                    .tint(lime)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(ctx.state.exercise).font(.headline).foregroundStyle(.white).lineLimit(1)
-                Text(ctx.state.detail).font(.subheadline).foregroundStyle(muted).lineLimit(1)
-            }
-            Buttons(ctx: ctx)
+            Actions(ctx: ctx)
         }
-        .padding(16)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
     }
 }

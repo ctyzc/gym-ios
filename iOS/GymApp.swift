@@ -68,6 +68,18 @@ struct GymApp: App {
             case .addRest: store.addRest(day)
             case .skipRest: store.skipRest(day)
             case .completeSet: if let (ex, i) = store.nextUp(day) { store.toggle(day, ex.id, i) }
+            case .weightUp, .weightDown, .repsUp, .repsDown:
+                guard let (ex, i) = store.nextUp(day) else { return }
+                let e = store.entry(day, ex)
+                switch cmd {
+                case .weightUp, .weightDown:
+                    let step = ex.kind == .machine ? 2.5 : (e.equipment.flatMap { Logic.step[$0] } ?? 2.5)
+                    let w = max(0, (e.sets[i].w ?? 0) + (cmd == .weightUp ? step : -step))
+                    store.setWeight(day, ex.id, i, w > 0 ? w : nil)
+                default:
+                    let r = e.sets[i].r ?? store.data.targetReps(ex, e, i) ?? 0
+                    store.setReps(day, ex.id, i, max(0, r + (cmd == .repsUp ? 1 : -1)))
+                }
             }
         }
         Link.shared.activate(store)

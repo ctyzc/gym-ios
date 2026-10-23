@@ -15,6 +15,8 @@ enum LiveActivity {
         let restStart = restEnd.flatMap { e in draft?.restTotal.map { e.addingTimeInterval(-Double($0)) } }
         var exercise = "Все подходы сделаны"
         var detail = "Нажмите «Завершить тренировку»"
+        var setLabel = "", unit = "кг"
+        var weight: Double?, reps: Int?
         if let (ex, i) = store.nextUp(dayId) {
             let e = store.entry(dayId, ex)
             exercise = ex.name
@@ -24,9 +26,14 @@ enum LiveActivity {
             if ex.kind != .body, let w { parts.append("\(Format.num(w)) \(Format.unit(ex.kind, e.equipment))" + (target.map { " × \($0)" } ?? "")) }
             else if let target { parts.append("\(target) повт.") }
             detail = parts.joined(separator: " · ")
+            setLabel = "Подход \(i + 1) из \(e.sets.count)"
+            unit = Format.unit(ex.kind, e.equipment)
+            weight = ex.kind == .body ? nil : (w ?? 0)
+            reps = e.sets[i].r ?? target
         }
         return .init(startedAt: Date(timeIntervalSince1970: Double(started) / 1000), restStart: restStart, restEnd: restEnd,
-                     exercise: exercise, detail: detail, done: p.done, total: p.total)
+                     exercise: exercise, detail: detail, done: p.done, total: p.total,
+                     setLabel: setLabel, weight: weight, unit: unit, reps: reps)
     }
 
     static func update(_ store: Store, _ dayId: String) {

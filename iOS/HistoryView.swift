@@ -72,8 +72,9 @@ struct HistoryView: View {
                     let on = trained.contains(key)
                     let today = cal.isDateInToday(date)
                     let cell = Text("\(n)")
-                        .font(.system(size: 12, weight: on ? .heavy : .regular).monospacedDigit())
-                        .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
+                        .font(.system(size: 13, weight: on ? .heavy : .medium).monospacedDigit())
+                        .lineLimit(1).fixedSize()
+                        .frame(maxWidth: .infinity, minHeight: 38)
                         .foregroundStyle(on ? Color.black : Theme.muted)
                         .background(on ? Theme.accent : Theme.surface2, in: RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(today ? Theme.muted : .clear, lineWidth: 1.5))
@@ -217,49 +218,87 @@ struct SessionEditView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                ForEach(session.entries.indices, id: \.self) { ei in
-                    let e = session.entries[ei]
-                    Section(e.name + (e.equipment.map { " · " + Format.eqLabel(e.kind, $0) } ?? "")) {
-                        ForEach(e.sets.indices, id: \.self) { si in
-                            HStack {
-                                Text("\(si + 1)").foregroundStyle(Theme.muted).frame(width: 20)
-                                if e.kind != .body {
-                                    TextField("кг", value: Binding(get: { session.entries[ei].sets[si].w.value }, set: { session.entries[ei].sets[si].w = Num($0) }), format: .number)
-                                        .keyboardType(.decimalPad)
-                                    Text("×").foregroundStyle(Theme.muted)
-                                }
-                                TextField("повт", value: Binding(get: { session.entries[ei].sets[si].r.value }, set: { session.entries[ei].sets[si].r = Num($0) }), format: .number)
-                                    .keyboardType(.numberPad)
-                            }
-                        }
-                        .onDelete { session.entries[ei].sets.remove(atOffsets: $0) }
-                        Button("+ подход") { session.entries[ei].sets.append(LoggedSet(w: session.entries[ei].sets.last?.w ?? .empty, r: .empty)) }
-                        Picker("Как пошло?", selection: Binding(get: { session.entries[ei].feel }, set: { session.entries[ei].feel = $0 })) {
-                            Text("—").tag(Feel?.none)
-                            ForEach(Feel.allCases, id: \.self) { Text($0.label).tag(Feel?.some($0)) }
-                        }
-                    }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(Format.longDate(session.date)).font(.subheadline).foregroundStyle(Theme.muted)
+                    ForEach(session.entries.indices, id: \.self) { ei in entryCard(ei) }
+                    SectionTitle(text: "Заметка")
+                    NoteField(text: session.note) { session.note = $0 }
                 }
-                Section("Заметка") {
-                    TextField("Заметка", text: $session.note, axis: .vertical)
-                }
+                .padding(.horizontal, 16).padding(.bottom, 40)
             }
-            .navigationTitle("Правка тренировки")
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.bg)
+            .navigationTitle(session.dayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Сохранить") {
-                        var s = session
-                        s.entries = s.entries.map { e in var e = e; e.sets = e.sets.filter { $0.r.value != nil }; return e }.filter { !$0.sets.isEmpty }
-                        guard !s.entries.isEmpty else { return }
-                        s.note = s.note.trimmingCharacters(in: .whitespacesAndNewlines)
-                        store.updateSession(s)
-                        dismiss()
-                    }
+                ToolbarItem(placement: .confirmationAction) { Button("Сохранить", action: save).fontWeight(.bold) }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Готово") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
                 }
             }
         }
+        .presentationBackground(Theme.bg)
+    }
+
+    private func entryCard(_ ei: Int) -> some View {
+        let e = session.entries[ei]
+        return Card {
+            HStack(alignment: .firstTextBaseline) {
+                Text(e.name).font(.system(size: 18, weight: .bold))
+                Spacer()
+                if let eq = e.equipment { Chip(text: Format.eqLabel(e.kind, eq), ghost: true) }
+            }
+            VStack(spacing: 8) {
+                ForEach(e.sets.indices, id: \.self) { si in setRow(ei, si) }
+            }
+            .padding(.top, 12)
+            Button("+ подход") {
+                session.entries[ei].sets.append(LoggedSet(w: session.entries[ei].sets.last?.w ?? .empty, r: .empty))
+            }
+            .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.muted).buttonStyle(.plain)
+            .padding(.top, 10)
+            HStack(spacing: 10) {
+                Text("Как пошло?").font(.footnote).foregroundStyle(Theme.muted)
+                Segmented(items: Feel.allCases.map { ($0, $0.label) }, selection: e.feel, small: true) { f in
+                    session.entries[ei].feel = session.entries[ei].feel == f ? nil : f
+                }
+            }
+            .padding(.top, 12)
+        }
+    }
+
+    private func setRow(_ ei: Int, _ si: Int) -> some View {
+        let e = session.entries[ei]
+        let set = e.sets[si]
+        return HStack(spacing: 8) {
+            Text("\(si + 1)").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.muted).frame(width: 22)
+            if e.kind != .body {
+                NumField(value: set.w.value, placeholder: "0", unit: Format.unit(e.kind, e.equipment)) { session.entries[ei].sets[si].w = Num($0) }
+                Text("×").foregroundStyle(Theme.muted)
+            }
+            NumField(value: set.r.value, placeholder: "0", unit: "повт", decimal: false) { session.entries[ei].sets[si].r = Num($0) }
+            Button {
+                session.entries[ei].sets.remove(at: si)
+            } label: {
+                Image(systemName: "xmark").font(.system(size: 16, weight: .bold))
+                    .frame(width: 48, height: 48).foregroundStyle(Theme.muted)
+                    .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Удалить подход \(si + 1)")
+        }
+        .id("\(ei)-\(si)-\(e.sets.count)")
+    }
+
+    private func save() {
+        var s = session
+        s.entries = s.entries.map { e in var e = e; e.sets = e.sets.filter { $0.r.value != nil }; return e }.filter { !$0.sets.isEmpty }
+        guard !s.entries.isEmpty else { return }
+        s.note = s.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        store.updateSession(s)
+        dismiss()
     }
 }

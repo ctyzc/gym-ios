@@ -70,6 +70,7 @@ struct WatchWorkoutView: View {
     let dayId: String
     @State private var confirm = false
     @State private var confirmReset = false
+    @State private var nothingDone = false
 
     var body: some View {
         let day = store.day(dayId)
@@ -115,19 +116,26 @@ struct WatchWorkoutView: View {
             }
             Section {
                 Button("Завершить") {
-                    if p.done == 0 { return }
-                    if p.done < p.total { confirm = true } else { finish() }
+                    if p.done == 0 { nothingDone = true } else if p.done < p.total { confirm = true } else { finish() }
                 }
-                .foregroundStyle(p.done == 0 ? WTheme.muted : WTheme.accent)
+                .foregroundStyle(WTheme.accent)
                 Button("Сбросить тренировку", role: .destructive) { confirmReset = true }
             }
         }
         .navigationTitle(day.name)
-        .confirmationDialog("Сделано \(p.done) из \(p.total). Завершить?", isPresented: $confirm) {
+        .alert("Сделано \(p.done) из \(p.total). Завершить?", isPresented: $confirm) {
             Button("Завершить") { finish() }
             Button("Продолжить", role: .cancel) {}
         }
-        .confirmationDialog("Сбросить отметки и секундомер? Тренировка не сохранится.", isPresented: $confirmReset) {
+        .alert("Отметьте хотя бы один подход — пустую тренировку не сохранить", isPresented: $nothingDone) {
+            Button("Сбросить тренировку", role: .destructive) {
+                store.resetDraft(dayId)
+                WorkoutManager.shared.end(save: false)
+                WatchNav.shared.path = []
+            }
+            Button("OK", role: .cancel) {}
+        }
+        .alert("Сбросить отметки и секундомер? Тренировка не сохранится.", isPresented: $confirmReset) {
             Button("Сбросить", role: .destructive) {
                 store.resetDraft(dayId)
                 WorkoutManager.shared.end(save: false)
@@ -138,7 +146,7 @@ struct WatchWorkoutView: View {
     }
 
     private func finish() {
-        guard let (s, cmp) = store.finish(dayId) else { return }
+        guard let (s, cmp) = store.finish(dayId) else { nothingDone = true; return }
         Link.shared.sendSession(s)
         WorkoutManager.shared.end(save: true)
         WatchNav.shared.path = []
