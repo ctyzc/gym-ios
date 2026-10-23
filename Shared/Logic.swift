@@ -321,6 +321,7 @@ extension AppData {
         } else if mine.startedAt == nil, let s = other.startedAt {
             mine.startedAt = s
         }
+        if other.hk == true { mine.hk = true }
         draft[dayId] = mine
         return mine != before
     }

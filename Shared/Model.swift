@@ -149,8 +149,9 @@ struct Session: Codable, Identifiable, Hashable, Sendable {
     var duration: Int?
     var note: String
     var updatedAt: Millis?
+    var bodyWeight: Double?   // вес тела из «Здоровья» на момент тренировки
 
-    enum CodingKeys: String, CodingKey { case id, date, dayId, dayName, entries, duration, note, updatedAt }
+    enum CodingKeys: String, CodingKey { case id, date, dayId, dayName, entries, duration, note, updatedAt, bodyWeight }
     init(id: String, date: String, dayId: String, dayName: String, entries: [Entry], duration: Int?, note: String, updatedAt: Millis?) {
         self.id = id; self.date = date; self.dayId = dayId; self.dayName = dayName
         self.entries = entries; self.duration = duration; self.note = note; self.updatedAt = updatedAt
@@ -165,6 +166,7 @@ struct Session: Codable, Identifiable, Hashable, Sendable {
         duration = (try? c.decodeIfPresent(Int.self, forKey: .duration)) ?? (try? c.decodeIfPresent(Double.self, forKey: .duration)).flatMap { $0.map(Int.init) }
         note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
         updatedAt = decodeMs(c, .updatedAt)
+        bodyWeight = try? c.decodeIfPresent(Double.self, forKey: .bodyWeight)
     }
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -172,6 +174,7 @@ struct Session: Codable, Identifiable, Hashable, Sendable {
         try c.encode(dayName, forKey: .dayName); try c.encode(entries, forKey: .entries)
         try c.encode(duration, forKey: .duration); try c.encode(note, forKey: .note)
         try c.encodeIfPresent(updatedAt, forKey: .updatedAt)
+        try c.encodeIfPresent(bodyWeight, forKey: .bodyWeight)
     }
 
     var dateValue: Date { ISO.parse(date) ?? .distantPast }
@@ -235,6 +238,7 @@ struct Draft: Codable, Hashable, Sendable {
     var restEnd: Millis?      // конец текущего отдыха
     var restTotal: Int?       // на сколько секунд был запущен
     var mod: Millis = 0       // изменения startedAt / note / отдыха
+    var hk: Bool?             // тренировку пишут в «Здоровье» часы
 }
 
 /// Всё, что хранится на устройстве.

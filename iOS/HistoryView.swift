@@ -9,6 +9,7 @@ struct HistoryView: View {
     @State private var editing: Session?
     @State private var deleting: Session?
     @State private var stats: StatsTarget?
+    @State private var bodyWeight: Double?
 
     var body: some View {
         let sessions = store.data.sessions
@@ -23,7 +24,10 @@ struct HistoryView: View {
                         }
                         .frame(maxWidth: .infinity).padding(.top, 60)
                     } else {
-                        Tile(title: "Всего тренировок", value: "\(sessions.count)")
+                        HStack(spacing: 8) {
+                            Tile(title: "Всего тренировок", value: "\(sessions.count)")
+                            if let bodyWeight { Tile(title: "Вес тела", value: Format.num(bodyWeight), unit: "кг") }
+                        }
                         Card { calendar(proxy) }.padding(.top, 12)
                         Segmented(items: [(0, "Тренировки"), (1, "Время")], selection: tab) { tab = $0 }.padding(.top, 16)
                         if tab == 0 { log.id("list") } else { timeView }
@@ -33,6 +37,7 @@ struct HistoryView: View {
             }
         }
         .background(Theme.bg)
+        .task { bodyWeight = await PhoneHealth.bodyWeight().map { ($0 * 10).rounded() / 10 } }
         .sheet(item: $editing) { SessionEditView(session: $0) }
         .sheet(item: $stats) { StatsView(target: $0) }
         .confirmationDialog("Удалить эту тренировку из истории?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
@@ -121,7 +126,7 @@ struct HistoryView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(s.dayName).font(.headline)
                     Text(Format.longDate(s.date)).font(.footnote).foregroundStyle(Theme.muted)
-                    Text("\(s.entries.count) упр. · \(s.entries.reduce(0) { $0 + $1.sets.count }) подх.\(s.duration.map { " · " + Format.minutes(Double($0)) } ?? "")")
+                    Text("\(s.entries.count) упр. · \(s.entries.reduce(0) { $0 + $1.sets.count }) подх.\(s.duration.map { " · " + Format.minutes(Double($0)) } ?? "")\(s.bodyWeight.map { " · вес \(Format.num($0)) кг" } ?? "")")
                         .font(.footnote).foregroundStyle(Theme.muted)
                 }
                 Spacer()

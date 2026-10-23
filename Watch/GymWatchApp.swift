@@ -32,6 +32,7 @@ final class WatchNav {
                 WKInterfaceDevice.current().play(.success)
             }
             WorkoutManager.shared.start()
+            store.markWatchHealth(day.id)
             return
         }
         let days = store.data.program.days
@@ -48,6 +49,7 @@ final class WatchNav {
         guard let store else { return }
         if store.started(dayId) == nil { store.start(dayId) }
         WorkoutManager.shared.start()
+        store.markWatchHealth(dayId)
         path = [.workout(dayId)]
     }
 }
@@ -85,6 +87,7 @@ struct GymWatchApp: App {
             .environment(store)
             .tint(WTheme.accent)
             .sheet(item: $nav.summary) { WatchSummaryView(info: $0) }
+            .onOpenURL { _ in WatchNav.shared.actionButton(.next) }
             .task { wire() }
         }
     }

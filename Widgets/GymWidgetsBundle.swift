@@ -5,7 +5,10 @@ import AppIntents
 
 @main
 struct GymWidgetsBundle: WidgetBundle {
-    var body: some Widget { WorkoutLiveActivity() }
+    var body: some Widget {
+        WorkoutLiveActivity()
+        NextWorkoutWidget()
+    }
 }
 
 private let lime = Color(red: 198 / 255, green: 244 / 255, blue: 50 / 255)

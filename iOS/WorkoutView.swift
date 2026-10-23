@@ -81,7 +81,13 @@ struct WorkoutView: View {
     }
 
     private func finish() {
+        let draft = store.data.draft[dayId]
         guard let (s, cmp) = store.finish(dayId) else { return }
+        // без часов тренировку в «Здоровье» записывает iPhone
+        if draft?.hk != true, let start = draft?.startedAt {
+            PhoneHealth.saveWorkout(start: Date(timeIntervalSince1970: Double(start) / 1000), end: Date())
+        }
+        Task { await PhoneHealth.fillBodyWeight(store) }
         summary = SummaryData(session: s, comparisons: cmp)
         onFinished()
     }

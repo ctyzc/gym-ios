@@ -33,6 +33,7 @@ final class Store {
     func save() {
         guard let raw = try? JSON.encoder.encode(data) else { return }
         try? raw.write(to: url, options: .atomic)
+        WidgetShare.publish(data)
     }
 
     private func changed(_ c: Change) {
@@ -137,6 +138,11 @@ final class Store {
         mutateEntry(dayId, exId) { e, _ in e.feel = e.feel == f ? nil : f }
     }
     func setNote(_ dayId: String, _ note: String) { mutateDraft(dayId) { $0.note = note } }
+    /// Часы начали записывать тренировку в «Здоровье».
+    func markWatchHealth(_ dayId: String) {
+        guard data.draft[dayId]?.hk != true else { return }
+        mutateDraft(dayId) { $0.hk = true }
+    }
 
     func startRest(_ dayId: String, _ seconds: Int) {
         mutateDraft(dayId) { $0.restEnd = nowMs() + Millis(seconds) * 1000; $0.restTotal = seconds }

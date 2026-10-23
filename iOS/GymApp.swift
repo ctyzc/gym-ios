@@ -36,6 +36,7 @@ struct GymApp: App {
     private func wire() {
         UNUserNotificationCenter.current().delegate = notifications
         RestAlert.requestPermission()
+        Task { await PhoneHealth.requestAuthorization(); await PhoneHealth.fillBodyWeight(store) }
         let store = store, sync = sync
         let refresh: (String) -> Void = { day in
             LiveActivity.update(store, day)
@@ -57,7 +58,9 @@ struct GymApp: App {
             case .draft(let day):
                 refresh(day)
                 LiveActivity.remindToOpen(store, day)
-            case .sessions: sync.queue()
+            case .sessions:
+                sync.queue()
+                Task { await PhoneHealth.fillBodyWeight(store) }
             default: break
             }
         }
