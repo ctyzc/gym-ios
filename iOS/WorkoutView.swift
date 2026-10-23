@@ -51,8 +51,17 @@ struct WorkoutView: View {
                 }
                 .opacity(p.done == 0 ? 0.4 : 1)
                 .padding(.top, 20)
+                .alert("Выполнено \(p.done) из \(p.total) подходов. Завершить тренировку?", isPresented: $confirmFinish) {
+                    Button("Завершить") { finish() }
+                    Button("Отмена", role: .cancel) {}
+                }
                 if started != nil || p.done > 0 {
-                    SecondaryButton(title: "Сбросить тренировку") { confirmReset = true }.padding(.top, 10)
+                    SecondaryButton(title: "Сбросить тренировку") { confirmReset = true }
+                        .padding(.top, 10)
+                        .alert("Сбросить отметки и секундомер этой тренировки?", isPresented: $confirmReset) {
+                            Button("Сбросить", role: .destructive) { store.resetDraft(dayId) }
+                            Button("Отмена", role: .cancel) {}
+                        }
                 }
             }
             .padding(.horizontal, 16)
@@ -66,12 +75,6 @@ struct WorkoutView: View {
                 Spacer()
                 Button("Готово") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
             }
-        }
-        .confirmationDialog("Выполнено \(p.done) из \(p.total) подходов. Завершить тренировку?", isPresented: $confirmFinish, titleVisibility: .visible) {
-            Button("Завершить") { finish() }
-        }
-        .confirmationDialog("Сбросить отметки и секундомер этой тренировки?", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Сбросить", role: .destructive) { store.resetDraft(dayId) }
         }
         .sheet(item: $summary) { SummaryView(data: $0) }
         .sheet(item: $stats) { StatsView(target: $0) }

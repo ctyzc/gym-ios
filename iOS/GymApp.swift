@@ -24,7 +24,10 @@ struct GymApp: App {
                 .onAppear(perform: wire)
         }
         .onChange(of: phase) { _, p in
-            if p == .active { Task { await sync.sync() } }
+            if p == .active {
+                Task { await sync.sync() }
+                for d in store.data.program.days { LiveActivity.update(store, d.id) }
+            }
             updateIdle()
         }
     }
@@ -51,7 +54,9 @@ struct GymApp: App {
         }
         Link.shared.onRemote = { change in
             switch change {
-            case .draft(let day): refresh(day)
+            case .draft(let day):
+                refresh(day)
+                LiveActivity.remindToOpen(store, day)
             case .sessions: sync.queue()
             default: break
             }

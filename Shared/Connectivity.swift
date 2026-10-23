@@ -41,14 +41,16 @@ final class Link: NSObject {
 
     func sendDraft(_ dayId: String) {
         guard let store, let s = session else { return }
-        let d = store.data.draft[dayId] ?? Draft(mod: nowMs())
-        guard let raw = try? JSON.encoder.encode(d) else { return }
-        let msg: [String: Any] = ["t": "draft", "day": dayId, "d": raw]
-        if s.isReachable {
-            s.sendMessage(msg, replyHandler: nil) { _ in Task { @MainActor in self.queueDrafts() } }
+        var msg: [String: Any] = ["t": "draft", "day": dayId]
+        if let d = store.data.draft[dayId] {
+            guard let raw = try? JSON.encoder.encode(d) else { return }
+            msg["d"] = raw
         } else {
-            queueDrafts()
+            // тренировку завершили или сбросили — сообщаем явно, иначе другое устройство продолжит её
+            msg["fin"] = String(store.data.finishedAt[dayId] ?? nowMs())
         }
+        if s.isReachable { s.sendMessage(msg, replyHandler: nil, errorHandler: nil) }
+        queueDrafts()
         #if os(iOS)
         sendSnapshot()
         #endif
@@ -57,15 +59,22 @@ final class Link: NSObject {
     /// Запасной путь, если другое устройство сейчас недоступно: последнее состояние всех черновиков.
     private func queueDrafts() {
         #if os(watchOS)
-        guard let store, let s = session, let raw = try? JSON.encoder.encode(store.data.draft) else { return }
-        try? s.updateApplicationContext(["drafts": raw, "at": nowMs()])
+        guard let store, let s = session, let raw = try? JSON.encoder.encode(store.data.draft),
+              let fins = try? JSON.encoder.encode(store.data.finishedAt) else { return }
+        // тренировки, завершённые на часах за последние сутки, — на случай, если очередь не дошла
+        let recent = store.data.sessions.filter { ($0.updatedAt ?? 0) > nowMs() - 86_400_000 }
+        let sess = (try? JSON.encoder.encode(recent)) ?? Data()
+        try? s.updateApplicationContext(["drafts": raw, "fins": fins, "sess": sess, "at": nowMs()])
         #endif
     }
 
     /// Тренировка, завершённая на часах: доставка гарантирована, даже если телефон далеко.
     func sendSession(_ session: Session) {
         guard let s = self.session, let raw = try? JSON.encoder.encode(session) else { return }
+        // три пути, повторы отбрасываются по id: сразу, гарантированная очередь и общий контекст
+        if s.isReachable { s.sendMessage(["t": "session", "s": raw], replyHandler: nil, errorHandler: nil) }
         s.transferUserInfo(["t": "session", "s": raw])
+        queueDrafts()
     }
 
     #if os(iOS)
@@ -84,6 +93,27 @@ final class Link: NSObject {
 
     fileprivate func receive(_ msg: [String: Any]) {
         guard let store else { return }
+        if let fin = (msg["fin"] as? String).flatMap({ Millis($0) }), let day = msg["day"] as? String {
+            if store.applyRemote({ $0.endDraft(day, at: fin) }) {
+                onRemote?(.draft(day))
+                #if os(iOS)
+                sendSnapshot()
+                #endif
+            }
+        }
+        if let raw = msg["sess"] as? Data, let list = try? JSON.decoder.decode([Session].self, from: raw) {
+            var added = false
+            for x in list where store.applyRemote({ $0.insertSession(x) }) { added = true }
+            if added {
+                onRemote?(.sessions)
+                #if os(iOS)
+                sendSnapshot()
+                #endif
+            }
+        }
+        if let raw = msg["fins"] as? Data, let fins = try? JSON.decoder.decode([String: Millis].self, from: raw) {
+            for (day, t) in fins where store.applyRemote({ $0.endDraft(day, at: t) }) { onRemote?(.draft(day)) }
+        }
         if let raw = msg["d"] as? Data, let day = msg["day"] as? String, let d = try? JSON.decoder.decode(Draft.self, from: raw) {
             if store.applyRemote({ $0.mergeDraft(day, d) }) {
                 onRemote?(.draft(day))
@@ -116,12 +146,9 @@ final class Link: NSObject {
                 // свои незавершённые на телефоне тренировки не теряем
                 let pending = d.sessions.filter { s in !snap.sessions.contains { $0.id == s.id } && snap.deleted[s.id] == nil && (s.updatedAt ?? 0) > nowMs() - 86_400_000 }
                 d.sessions = (snap.sessions + pending).sorted { $0.date > $1.date }
-                for (k, t) in snap.finishedAt { d.finishedAt[k] = max(d.finishedAt[k] ?? 0, t) }
                 var draftChanged = false
+                for (day, t) in snap.finishedAt where d.endDraft(day, at: t) { draftChanged = true }
                 for (day, dr) in snap.draft where d.mergeDraft(day, dr) { draftChanged = true }
-                for (day, t) in snap.finishedAt {
-                    if let dr = d.draft[day], max(dr.mod, dr.entries.values.map(\.mod).max() ?? 0) <= t { d.draft[day] = nil; draftChanged = true }
-                }
                 return draftChanged || (try? JSON.encoder.encode(d.payload)) != before
             }
             if changed { onRemote?(.sessions) }
@@ -140,6 +167,8 @@ extension Link: WCSessionDelegate {
             if !raw.isEmpty { self.receive(raw) }
             #if os(iOS)
             self.sendSnapshot()
+            #else
+            self.queueDrafts()   // при каждом запуске часов — их тренировки и состояние на телефон
             #endif
         }
     }
@@ -161,7 +190,7 @@ extension Link: WCSessionDelegate {
         nonisolated(unsafe) let m = ctx
         Task { @MainActor in self.receive(m) }
     }
-    nonisolated func session(_ session: WCSession, didReceiveUserInfo info: [String: Any] = [:]) {
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo info: [String: Any]) {
         nonisolated(unsafe) let m = info
         Task { @MainActor in self.receive(m) }
     }

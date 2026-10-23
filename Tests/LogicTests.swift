@@ -143,4 +143,20 @@ final class LogicTests: XCTestCase {
         XCTAssertTrue(out.contains("\"w\":\"\""))
         XCTAssertTrue(out.contains("\"equipment\":null"))
     }
+
+    func testEndDraftStopsOtherDevice() {
+        var watch = AppData()
+        let b = ex(watch, "bench")
+        _ = watch.entryFor("wed", b)
+        watch.draft["wed"]!.startedAt = nowMs() - 60_000
+        watch.draft["wed"]!.mod = nowMs() - 60_000
+        XCTAssertTrue(watch.endDraft("wed", at: nowMs()))
+        XCTAssertNil(watch.draft["wed"])
+        XCTAssertNil(watch.draftStart("wed"))
+        // старый черновик с телефона не воскрешает тренировку
+        var stale = Draft(startedAt: nowMs() - 60_000)
+        stale.mod = nowMs() - 60_000
+        XCTAssertFalse(watch.mergeDraft("wed", stale))
+        XCTAssertNil(watch.draft["wed"])
+    }
 }

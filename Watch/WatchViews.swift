@@ -69,6 +69,7 @@ struct WatchWorkoutView: View {
     @Environment(Store.self) private var store
     let dayId: String
     @State private var confirm = false
+    @State private var confirmReset = false
 
     var body: some View {
         let day = store.day(dayId)
@@ -118,12 +119,21 @@ struct WatchWorkoutView: View {
                     if p.done < p.total { confirm = true } else { finish() }
                 }
                 .foregroundStyle(p.done == 0 ? WTheme.muted : WTheme.accent)
+                Button("Сбросить тренировку", role: .destructive) { confirmReset = true }
             }
         }
         .navigationTitle(day.name)
         .confirmationDialog("Сделано \(p.done) из \(p.total). Завершить?", isPresented: $confirm) {
             Button("Завершить") { finish() }
             Button("Продолжить", role: .cancel) {}
+        }
+        .confirmationDialog("Сбросить отметки и секундомер? Тренировка не сохранится.", isPresented: $confirmReset) {
+            Button("Сбросить", role: .destructive) {
+                store.resetDraft(dayId)
+                WorkoutManager.shared.end(save: false)
+                WatchNav.shared.path = []
+            }
+            Button("Отмена", role: .cancel) {}
         }
     }
 

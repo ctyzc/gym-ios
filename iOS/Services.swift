@@ -46,6 +46,20 @@ enum LiveActivity {
         }
     }
 
+    /// Тренировку начали на часах, а Live Activity из фона iOS включить не даёт —
+    /// предлагаем открыть приложение уведомлением (один раз на тренировку).
+    private static var notifiedStart: Millis?
+    static func remindToOpen(_ store: Store, _ dayId: String) {
+        guard let started = store.started(dayId), notifiedStart != started,
+              UIApplication.shared.applicationState != .active,
+              !Activity<WorkoutAttributes>.activities.contains(where: { $0.attributes.dayId == dayId }) else { return }
+        notifiedStart = started
+        let c = UNMutableNotificationContent()
+        c.title = "Тренировка идёт"
+        c.body = "\(store.day(dayId).name) начата на часах. Откройте Gym, чтобы таймеры появились на Dynamic Island."
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "remote-start", content: c, trigger: nil))
+    }
+
     static func endAll() {
         for a in Activity<WorkoutAttributes>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
     }

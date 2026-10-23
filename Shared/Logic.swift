@@ -325,6 +325,15 @@ extension AppData {
         return mine != before
     }
 
+    /// Тренировку дня завершили или сбросили на другом устройстве.
+    @discardableResult
+    mutating func endDraft(_ dayId: String, at t: Millis) -> Bool {
+        var changed = false
+        if (finishedAt[dayId] ?? 0) < t { finishedAt[dayId] = t; changed = true }
+        if let d = draft[dayId], max(d.mod, d.entries.values.map(\.mod).max() ?? 0) <= t { draft[dayId] = nil; changed = true }
+        return changed
+    }
+
     /// Добавляет тренировку, пришедшую с другого устройства.
     @discardableResult
     mutating func insertSession(_ s: Session) -> Bool {
