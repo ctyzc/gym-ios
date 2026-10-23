@@ -1,0 +1,105 @@
+name: Gym
+options:
+  bundleIdPrefix: local.ctyzc
+  deploymentTarget:
+    iOS: "18.0"
+    watchOS: "11.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: W55X2K332L
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    DEVELOPMENT_LANGUAGE: ru
+targets:
+  Gym:
+    type: application
+    platform: iOS
+    sources:
+      - iOS
+      - Shared
+    dependencies:
+      - target: GymWidgets
+      - target: GymWatch
+    entitlements:
+      path: iOS/Gym.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    info:
+      path: iOS/Info.plist
+      properties:
+        CFBundleDisplayName: Gym
+        CFBundleDevelopmentRegion: ru
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Dark
+        NSSupportsLiveActivities: true
+        NSHealthShareUsageDescription: Пульс и тренировки для приложения на часах.
+        NSHealthUpdateUsageDescription: Запись силовых тренировок в «Здоровье».
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.ctyzc.gym
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+  GymWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - path: Shared/Activity
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Gym
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.ctyzc.gym.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+  GymWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - Watch
+      - Shared
+    entitlements:
+      path: Watch/GymWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Gym
+        CFBundleDevelopmentRegion: ru
+        WKCompanionAppBundleIdentifier: local.ctyzc.gym
+        WKApplication: true
+        WKBackgroundModes: [workout-processing]
+        NSHealthShareUsageDescription: Пульс во время тренировки.
+        NSHealthUpdateUsageDescription: Запись силовых тренировок в «Здоровье».
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.ctyzc.gym.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  GymTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+      - path: Shared
+        excludes: [Activity/**, Connectivity.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.ctyzc.gym.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Gym:
+    build:
+      targets:
+        Gym: all
+    test:
+      targets: [GymTests]
