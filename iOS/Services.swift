@@ -89,3 +89,17 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         [.banner, .list]
     }
 }
+
+import HealthKit
+
+/// «Начать тренировку» на iPhone сразу открывает тренировку на часах.
+enum PhoneWatch {
+    private static let health = HKHealthStore()
+    static func launch() {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        let c = HKWorkoutConfiguration()
+        c.activityType = .traditionalStrengthTraining
+        c.locationType = .indoor
+        health.startWatchApp(with: c) { _, _ in }
+    }
+}

@@ -27,6 +27,8 @@
 		7D6F92818D3B5ADCC63F7230 /* Format.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E877EAC3758599710232673 /* Format.swift */; };
 		82FFC8FD59FE848CFAA948F8 /* GymWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21B01EC25BE3E3F04DC8DFE9 /* GymWatchApp.swift */; };
 		88E763B4C282E850419E78AE /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2E47D93CAA5B921088C2F23 /* HistoryView.swift */; };
+		8B786A8D5F5B365AEFAC78DC /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B61A351715F9B490A9642C1 /* Intents.swift */; };
+		8FCE290532A204EA793DAC91 /* WatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF8DBD792A65DA6ACA93E453 /* WatchViews.swift */; };
 		97E3500DF1926BEF3630E787 /* LogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 208F43FAECC0D29E7C5EB5AB /* LogicTests.swift */; };
 		ABFA26D9AC937E8A985C4314 /* Logic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F47D4D78B623C4D3F210DAF9 /* Logic.swift */; };
 		ADBF19B7DEEEC03BB86EA625 /* GymWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 567EACB28F1B1C913B3DC924 /* GymWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -34,6 +36,7 @@
 		B5110F90AD9F4CF23428E3EE /* Logic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F47D4D78B623C4D3F210DAF9 /* Logic.swift */; };
 		C211523FA5196A403B2FBDC7 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 864C6A5247A06F215235C4B5 /* Theme.swift */; };
 		C5FFACD93DF09F4D4A63779A /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DAE70B545DFC28441CED1FC /* Model.swift */; };
+		D496CB75E4F7530C8E8D0ED4 /* WorkoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C1004D0C5750DEEE2F1B27E /* WorkoutManager.swift */; };
 		DBA5744BCA8E40E2AA2C4BED /* GymWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = ECAA51E4B7EF4FD452A85678 /* GymWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EF8A9633D7E5D6E3ED4AB926 /* WorkoutActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF75F8E2AECE0394D327CF92 /* WorkoutActivity.swift */; };
 		FB1595AD8280FBBD66EA0BAC /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 056FC66E4FB50D0DD9841FB9 /* Store.swift */; };
@@ -87,12 +90,14 @@
 		02A59A4D7958A03C14B07871 /* WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutView.swift; sourceTree = "<group>"; };
 		056FC66E4FB50D0DD9841FB9 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		0AD7D8C60F60775F12175B64 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		0C1004D0C5750DEEE2F1B27E /* WorkoutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutManager.swift; sourceTree = "<group>"; };
 		1457A11EAE25E8178DEBD955 /* ProgramView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramView.swift; sourceTree = "<group>"; };
 		164B70845E380F4532803440 /* Gym.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Gym.entitlements; sourceTree = "<group>"; };
 		1EE130F0D3BA7377F92B605B /* Gym.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Gym.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		208F43FAECC0D29E7C5EB5AB /* LogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogicTests.swift; sourceTree = "<group>"; };
 		20FC968D91C9EA9E697D9B7D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		21B01EC25BE3E3F04DC8DFE9 /* GymWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymWatchApp.swift; sourceTree = "<group>"; };
+		2B61A351715F9B490A9642C1 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
 		2E877EAC3758599710232673 /* Format.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Format.swift; sourceTree = "<group>"; };
 		3DAE70B545DFC28441CED1FC /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
 		499FA3065CF9C5F654209680 /* GistSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GistSync.swift; sourceTree = "<group>"; };
@@ -106,6 +111,7 @@
 		AC32640E186533C362A05944 /* GymWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GymWatch.entitlements; sourceTree = "<group>"; };
 		B992BB92AE2218A7A596E3A0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CE733EEF464912ADD6E3C797 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		CF8DBD792A65DA6ACA93E453 /* WatchViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchViews.swift; sourceTree = "<group>"; };
 		ECAA51E4B7EF4FD452A85678 /* GymWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GymWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EF75F8E2AECE0394D327CF92 /* WorkoutActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivity.swift; sourceTree = "<group>"; };
 		F1B305B3E565FF44D09F9496 /* SummaryStatsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryStatsViews.swift; sourceTree = "<group>"; };
@@ -183,6 +189,9 @@
 				AC32640E186533C362A05944 /* GymWatch.entitlements */,
 				21B01EC25BE3E3F04DC8DFE9 /* GymWatchApp.swift */,
 				B992BB92AE2218A7A596E3A0 /* Info.plist */,
+				2B61A351715F9B490A9642C1 /* Intents.swift */,
+				CF8DBD792A65DA6ACA93E453 /* WatchViews.swift */,
+				0C1004D0C5750DEEE2F1B27E /* WorkoutManager.swift */,
 			);
 			path = Watch;
 			sourceTree = "<group>";
@@ -358,10 +367,13 @@
 				184E0DE096F05BD4054D733B /* Connectivity.swift in Sources */,
 				7D6F92818D3B5ADCC63F7230 /* Format.swift in Sources */,
 				82FFC8FD59FE848CFAA948F8 /* GymWatchApp.swift in Sources */,
+				8B786A8D5F5B365AEFAC78DC /* Intents.swift in Sources */,
 				2727CE730B0237971CDDB726 /* Logic.swift in Sources */,
 				66D6FDD046483AD13B8CD3E9 /* Model.swift in Sources */,
 				2DF4D03C46523F1A71D09219 /* Store.swift in Sources */,
+				8FCE290532A204EA793DAC91 /* WatchViews.swift in Sources */,
 				B4A1C25B256D6D1AA5BAF271 /* WorkoutActivity.swift in Sources */,
+				D496CB75E4F7530C8E8D0ED4 /* WorkoutManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -32,7 +32,7 @@ struct WorkoutView: View {
                 .font(.footnote.monospacedDigit()).foregroundStyle(Theme.muted).padding(.top, 6)
 
                 if started == nil && p.done == 0 {
-                    PrimaryButton(title: "Начать тренировку") { store.start(dayId) }.padding(.top, 14)
+                    PrimaryButton(title: "Начать тренировку") { store.start(dayId); PhoneWatch.launch() }.padding(.top, 14)
                     Text("Запустит секундомер, таймеры на Dynamic Island и тренировку на часах.")
                         .font(.footnote).foregroundStyle(Theme.muted).padding(.top, 8)
                 }

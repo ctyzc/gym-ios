@@ -37,6 +37,7 @@ struct Segmented<T: Hashable>: View {
                 Button { onSelect(item.0) } label: {
                     Text(item.1)
                         .font(.system(size: small ? 14 : 15, weight: .semibold))
+                        .lineLimit(1).minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, minHeight: small ? 34 : 40)
                         .foregroundStyle(on ? (small ? Theme.accent : Color.black) : Theme.muted)
                         .background(on ? (small ? Theme.surface2 : Theme.accent) : .clear, in: RoundedRectangle(cornerRadius: small ? 8 : 10))
