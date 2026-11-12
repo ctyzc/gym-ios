@@ -11,11 +11,11 @@
 Проект генерируется XcodeGen: `xcodegen generate`.
 
 ## Еженедельная переустановка
-Бесплатный аккаунт Apple подписывает приложение на 7 дней. `scripts/reinstall.sh` пересобирает его
-со свежей подписью и ставит на iPhone (данные сохраняются). LaunchAgent
-`~/Library/LaunchAgents/com.ctyzc.gym.reinstall.plist` запускает его в воскресенье в 03:00 и,
-если не получилось, повторяет каждый час. Лог — `~/Library/Logs/gym-reinstall.log`.
+Бесплатный аккаунт Apple подписывает приложение на 7 дней. Gym вместе с I'Music и PixelPocket
+переустанавливает общий скрипт `~/Developer/tools/reinstall/reinstall.sh` (данные сохраняются).
+Его запускает LaunchAgent `local.ctyzc.reinstall` — в воскресенье в 03:00, а если не получилось,
+то каждый час. Лог — `~/Library/Logs/reinstall.log`.
 
-Вручную: `scripts/reinstall.sh now`. Отключить: `launchctl bootout gui/$(id -u)/com.ctyzc.gym.reinstall`.
+Вручную: `scripts/reinstall.sh`. Состояние всех приложений: `~/Developer/tools/reinstall/reinstall.sh status`.
 
 Проект лежит в `~/Developer`, а не в «Документах»: фоновым задачам macOS запрещает читать «Документы».
