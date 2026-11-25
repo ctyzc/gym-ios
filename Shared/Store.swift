@@ -28,6 +28,17 @@ final class Store {
         } else {
             data = AppData()
         }
+        upgradeProgram()
+    }
+
+    /// Встроенная программа обновилась — заменяет старую. История сохраняется, на сайт и часы уходит при синхронизации.
+    private func upgradeProgram() {
+        guard (data.programVersion ?? 0) < Logic.programVersion else { return }
+        data.program = Logic.defaultProgram()
+        data.programUpdatedAt = nowMs()
+        data.draft = [:]
+        data.programVersion = Logic.programVersion
+        save()
     }
 
     func save() {
@@ -56,12 +67,30 @@ final class Store {
     func restSeconds(for ex: Exercise) -> Int { restDefault == 0 ? 0 : (ex.rest ?? restDefault) }
 
     /// Упражнение и номер подхода, который делать следующим.
+    /// В суперсете — по кругу: упражнение группы, где сделано меньше всего подходов.
     func nextUp(_ dayId: String) -> (ex: Exercise, set: Int)? {
-        for ex in day(dayId).exercises {
-            let e = entry(dayId, ex)
-            if let i = e.sets.firstIndex(where: { !$0.done }) { return (ex, i) }
+        let all = day(dayId).exercises
+        for ex in all {
+            guard entry(dayId, ex).sets.contains(where: { !$0.done }) else { continue }
+            let group = ex.superset.map { g in all.filter { $0.superset == g } } ?? [ex]
+            var best: (ex: Exercise, set: Int, done: Int)?
+            for m in group {
+                let e = entry(dayId, m)
+                guard let i = e.sets.firstIndex(where: { !$0.done }) else { continue }
+                let done = e.sets.filter(\.done).count
+                if best == nil || done < best!.done { best = (m, i, done) }
+            }
+            return best.map { ($0.ex, $0.set) }
         }
         return nil
+    }
+
+    /// Следующее упражнение того же круга суперсета — тогда отдыхать не нужно.
+    private func continuesRound(_ dayId: String, after ex: Exercise) -> Bool {
+        guard let g = ex.superset, let next = nextUp(dayId), next.ex.superset == g else { return false }
+        let all = day(dayId).exercises
+        guard let a = all.firstIndex(where: { $0.id == ex.id }), let b = all.firstIndex(where: { $0.id == next.ex.id }) else { return false }
+        return b > a
     }
 
     // MARK: черновик
@@ -107,6 +136,10 @@ final class Store {
                 e.sets[i].t = now
                 restFor = restSeconds(for: ex)
             }
+        }
+        if restFor > 0, let ex = day(dayId).exercises.first(where: { $0.id == exId }), continuesRound(dayId, after: ex) {
+            skipRest(dayId)
+            return 0
         }
         let p = progress(dayId)
         if restFor > 0, p.done < p.total { startRest(dayId, restFor) } else if restFor > 0 { skipRest(dayId) }

@@ -60,17 +60,19 @@ struct Exercise: Codable, Identifiable, Hashable, Sendable {
     var weight: Num
     var note: String
     var rest: Int?
+    /// Метка суперсета: упражнения дня с одной меткой делаются по кругу, отдых — после круга.
+    var superset: String?
 
     var options: [Equipment]? { Logic.options[kind] }
 
     init(id: String, name: String, sets: Int = 3, reps: String, kind: Kind, equipment: Equipment? = nil,
-         weight: Num = .empty, note: String = "", rest: Int? = nil) {
+         weight: Num = .empty, note: String = "", rest: Int? = nil, superset: String? = nil) {
         self.id = id; self.name = name; self.sets = sets; self.reps = reps; self.kind = kind
         self.equipment = equipment ?? Logic.options[kind]?.first
-        self.weight = weight; self.note = note; self.rest = rest
+        self.weight = weight; self.note = note; self.rest = rest; self.superset = superset
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, sets, reps, kind, equipment, weight, note, rest }
+    enum CodingKeys: String, CodingKey { case id, name, sets, reps, kind, equipment, weight, note, rest, superset }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -83,6 +85,7 @@ struct Exercise: Codable, Identifiable, Hashable, Sendable {
         weight = (try? c.decode(Num.self, forKey: .weight)) ?? .empty
         note = (try? c.decode(String.self, forKey: .note)) ?? ""
         rest = try? c.decodeIfPresent(Int.self, forKey: .rest)
+        superset = try? c.decodeIfPresent(String.self, forKey: .superset)
     }
     // null пишется явно: сайт отличает отсутствие поля от null
     func encode(to encoder: Encoder) throws {
@@ -90,6 +93,7 @@ struct Exercise: Codable, Identifiable, Hashable, Sendable {
         try c.encode(id, forKey: .id); try c.encode(name, forKey: .name); try c.encode(sets, forKey: .sets)
         try c.encode(reps, forKey: .reps); try c.encode(kind, forKey: .kind); try c.encode(equipment, forKey: .equipment)
         try c.encode(weight, forKey: .weight); try c.encode(note, forKey: .note); try c.encode(rest, forKey: .rest)
+        try c.encodeIfPresent(superset, forKey: .superset)
     }
 }
 
@@ -253,6 +257,8 @@ struct AppData: Codable, Sendable {
     /// дни, тренировка которых завершена: черновики, изменённые раньше этого момента, отбрасываются при слиянии
     var finishedAt: [String: Millis] = [:]
     var lastBackup: Millis?
+    /// Версия встроенной программы, до которой обновлена программа на устройстве.
+    var programVersion: Int?
 
     init(program: Program = Logic.defaultProgram()) { self.program = program }
 

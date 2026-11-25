@@ -59,6 +59,7 @@ struct Chip: View {
     var body: some View {
         Text(text)
             .font(.system(size: 13, weight: .semibold).monospacedDigit())
+            .lineLimit(1).fixedSize()
             .padding(.horizontal, 10).padding(.vertical, 3)
             .foregroundStyle(ghost ? Theme.muted : Theme.accent)
             .background(ghost ? Theme.surface2 : Theme.accentDim, in: Capsule())

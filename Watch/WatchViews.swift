@@ -226,10 +226,16 @@ struct WatchExerciseView: View {
 
                 Button {
                     commit(ex, current)
+                    let marking = !set.done
                     store.toggle(dayId, ex.id, current)
                     WKInterfaceDevice.current().play(set.done ? .click : .success)
                     selected = nil
                     loadedFor = nil
+                    // суперсет: сразу к следующему упражнению круга
+                    if marking, let g = ex.superset, let next = store.nextUp(dayId), next.ex.superset == g, next.ex.id != ex.id,
+                       !WatchNav.shared.path.isEmpty {
+                        WatchNav.shared.path[WatchNav.shared.path.count - 1] = .exercise(dayId, next.ex.id)
+                    }
                 } label: {
                     Label(set.done ? "Снять отметку" : "Готово", systemImage: set.done ? "arrow.uturn.backward" : "checkmark")
                         .font(.headline).frame(maxWidth: .infinity)
@@ -257,10 +263,10 @@ struct WatchExerciseView: View {
                                 .tint(e.feel == f ? WTheme.accent : .gray)
                         }
                     }
-                    if let next = store.nextUp(dayId), next.ex.id != ex.id {
-                        NavigationLink(value: Route.exercise(dayId, next.ex.id)) {
-                            Text("Дальше: \(next.ex.name)").font(.footnote.weight(.semibold)).lineLimit(2)
-                        }
+                }
+                if complete || ex.superset != nil, let next = store.nextUp(dayId), next.ex.id != ex.id {
+                    NavigationLink(value: Route.exercise(dayId, next.ex.id)) {
+                        Text("Дальше: \(next.ex.name)").font(.footnote.weight(.semibold)).lineLimit(2)
                     }
                 }
             }

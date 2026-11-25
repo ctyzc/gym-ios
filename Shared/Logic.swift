@@ -6,36 +6,75 @@ enum Logic {
     static let step: [Equipment: Double] = [.barbell: 2.5, .dumbbell: 1, .plate: 2.5]
     static let staleMs: Millis = 6 * 3600 * 1000
 
-    static let restDefaults: [String: Int] = [
-        "squat": 150, "bench": 120, "row": 120, "ohp": 120, "wrist-curl": 60, "crunch": 60, "leg-raise": 60,
-        "leg-press": 150, "lat-pulldown": 120, "incline-press": 120, "lateral-raise": 60, "wrist-ext": 60, "twist": 60,
-    ]
     static let dayRename: [String: (String, String)] = ["wed": ("Среда", "День А"), "sun": ("Воскресенье", "День Б")]
 
+    /// Версия встроенной программы. Если на устройстве программа старее — она заменяется (история сохраняется).
+    static let programVersion = 2
+
+    /// Фулбади 3 раза в неделю (A/B/C, Пн/Ср/Пт, ~60 минут): 2 базовых упражнения + суперсеты.
+    /// Прогрессия двойная: все подходы на верх диапазона — прибавляй вес.
     static func defaultProgram() -> Program {
-        func ex(_ id: String, _ name: String, _ reps: String, _ kind: Kind, equipment: Equipment? = nil, weight: Num = .empty, note: String = "") -> Exercise {
-            Exercise(id: id, name: name, reps: reps, kind: kind, equipment: equipment, weight: weight, note: note, rest: restDefaults[id])
+        func ex(_ id: String, _ name: String, sets: Int = 3, _ reps: String, _ kind: Kind, _ equipment: Equipment? = nil,
+                weight: Num = .empty, rest: Int, superset: String? = nil, note: String = "") -> Exercise {
+            Exercise(id: id, name: name, sets: sets, reps: reps, kind: kind, equipment: equipment, weight: weight,
+                     note: note, rest: rest, superset: superset)
         }
+        let base = "1–2 повтора в запасе."
+        let iso = "0–1 повтор в запасе."
         return Program(days: [
-            Day(id: "wed", name: "День А", exercises: [
-                ex("squat", "Приседания", "8-10", .free),
-                ex("bench", "Жим лёжа", "8-10", .free, weight: 25),
-                ex("row", "Тяга в наклоне", "8-10", .free, weight: 25),
-                ex("ohp", "Жим стоя (OHP)", "8-10", .free),
-                ex("curl", "Подъём на бицепс", "10-12", .free),
-                ex("wrist-curl", "Сгибание запястий (предплечья)", "15-20", .free, note: "Лёгкий вес, ~10–15 кг"),
-                ex("crunch", "Скручивания (верх пресса)", "15-20", .body),
-                ex("leg-raise", "Подъём ног лёжа (низ пресса)", "12-15", .body),
+            Day(id: "a", name: "A · Пн", exercises: [
+                ex("bench", "Жим штанги лёжа", "6-8", .free, .barbell, weight: 45, rest: 180,
+                   note: "\(base) Разминка: гриф ×10 → 30 кг ×5 → 37,5 кг ×3."),
+                ex("squat", "Гоблет-присед", "8-12", .free, .dumbbell, weight: 18, rest: 120,
+                   note: "\(base) Гантель у груди. Через 4–6 недель переключи на «Штанга» — присед со штангой с пустого грифа 20 кг, в раме с ограничителями."),
+                ex("lat-pulldown", "Тяга верхнего блока к груди", "8-12", .machine, weight: 40, rest: 90, superset: "A1",
+                   note: "Суперсет с жимом гантелей сидя. \(base)"),
+                ex("ohp", "Жим гантелей сидя", "8-12", .free, .dumbbell, weight: 10, rest: 90, superset: "A1",
+                   note: "\(base) Через 4–6 недель можно перейти на жим штанги стоя (переключи на «Штанга», начни с 20 кг)."),
+                ex("curl", "Сгибания со штангой / EZ", "8-12", .free, .barbell, weight: 17.5, rest: 75, superset: "A2",
+                   note: "Суперсет с разгибаниями на блоке. \(iso)"),
+                ex("triceps", "Разгибания рук на блоке", "10-15", .machine, rest: 75, superset: "A2",
+                   note: "Вес на 12 повторов с 1 в запасе."),
+                ex("lateral-raise", "Махи гантелями в стороны", "12-20", .free, .dumbbell, weight: 5, rest: 60, superset: "A3",
+                   note: "Суперсет с подъёмом коленей. \(iso)"),
+                ex("knee-raise", "Подъём коленей в висе", "8-15", .body, rest: 60, superset: "A3"),
             ]),
-            Day(id: "sun", name: "День Б", exercises: [
-                ex("leg-press", "Жим ногами", "10-12", .machine, weight: 70, note: "70–80 кг"),
-                ex("lat-pulldown", "Тяга верхнего блока", "8-10", .machine),
-                ex("incline-press", "Жим на наклонной", "8-10", .free, equipment: .dumbbell),
-                ex("pec-deck", "Бабочка (pec deck)", "10-12", .machine, note: "Начни со среднего веса тренажёра и подбери по ощущениям — веса на каждом станке свои"),
-                ex("lateral-raise", "Разведение в стороны", "12-15", .free, equipment: .dumbbell),
-                ex("triceps", "Трицепс на блоке", "10-12", .machine),
-                ex("wrist-ext", "Разгибание запястий (предплечья)", "15-20", .free, note: "Обратный хват, легче чем сгибание, ~5–8 кг"),
-                ex("twist", "Русская скрутка (косые)", "20", .plate, note: "По 10 на сторону"),
+            Day(id: "b", name: "B · Ср", exercises: [
+                ex("rdl", "Румынская тяга", "8-10", .free, .barbell, weight: 35, rest: 150,
+                   note: "\(base) Спина прямая, таз назад, гриф скользит по ногам."),
+                ex("row", "Тяга штанги в наклоне", "8-12", .free, .barbell, weight: 25, rest: 120,
+                   note: "\(base) Если поясница устаёт после румынской — тяга с упором грудью."),
+                ex("incline-press", "Жим гантелей на наклонной (30°)", "8-12", .free, .dumbbell, weight: 15, rest: 90, superset: "B1",
+                   note: "Суперсет со сгибаниями ног. \(base)"),
+                ex("leg-curl", "Сгибания ног лёжа", "10-15", .machine, rest: 90, superset: "B1",
+                   note: "Вес на 12 повторов с 1 в запасе."),
+                ex("hammer-curl", "Молотковые сгибания", "10-15", .free, .dumbbell, weight: 9, rest: 75, superset: "B2",
+                   note: "Суперсет с разгибаниями из-за головы. \(iso)"),
+                ex("overhead-triceps", "Разгибания из-за головы на блоке", "10-15", .machine, rest: 75, superset: "B2",
+                   note: "Вес на 12 повторов с 1 в запасе."),
+                ex("cable-lateral", "Махи в стороны в кроссовере", "12-20", .machine, weight: 5, rest: 60, superset: "B3",
+                   note: "Суперсет со скручиваниями. 2,5–5 кг на блоке. \(iso)"),
+                ex("cable-crunch", "Скручивания на блоке на коленях", "10-15", .machine, rest: 60, superset: "B3",
+                   note: "Вес на 12 повторов с 1 в запасе."),
+            ]),
+            Day(id: "c", name: "C · Пт", exercises: [
+                ex("leg-press", "Жим ногами", "10-15", .machine, weight: 75, rest: 120, note: base),
+                ex("pull-up", "Подтягивания", "6-10", .body, rest: 120,
+                   note: "Если не выходит 6 — гравитрон или тяга блока обратным хватом."),
+                ex("db-bench", "Жим гантелей лёжа", "8-12", .free, .dumbbell, weight: 17, rest: 90, superset: "C1",
+                   note: "Суперсет с тягой горизонтального блока. Можно жим в тренажёре. \(base)"),
+                ex("cable-row", "Тяга горизонтального блока", "10-12", .machine, rest: 90, superset: "C1",
+                   note: "Вес на 12 повторов с 1–2 в запасе."),
+                ex("incline-curl", "Сгибания гантелей на наклонной", "10-15", .free, .dumbbell, weight: 7, rest: 75, superset: "C2",
+                   note: "Суперсет с брусьями. \(iso)"),
+                ex("dips", "Отжимания на брусьях", "8-15", .body, rest: 75, superset: "C2",
+                   note: "Или французский жим с EZ-грифом 15–20 кг."),
+                ex("lateral-raise", "Махи гантелями в стороны", "12-20", .free, .dumbbell, weight: 5, rest: 60, superset: "C3",
+                   note: "Трисет: махи → боковая планка → кисти. \(iso)"),
+                ex("side-plank", "Боковая планка", sets: 2, "30-45", .body, rest: 60, superset: "C3",
+                   note: "Секунды на каждую сторону."),
+                ex("wrist-curl", "Сгибания кистей со штангой", sets: 2, "15-20", .free, .barbell, weight: 15, rest: 60, superset: "C3",
+                   note: "Через неделю — разгибания кистей обратным хватом, 10–12 кг."),
             ]),
         ])
     }
@@ -79,6 +118,13 @@ extension AppData {
     }
 
     func day(_ id: String) -> Day { program.days.first { $0.id == id } ?? program.days[0] }
+
+    /// «Суперсет» / «Трисет», если упражнение делается в связке с другими.
+    func supersetLabel(_ dayId: String, _ ex: Exercise) -> String? {
+        guard let g = ex.superset else { return nil }
+        let n = day(dayId).exercises.filter { $0.superset == g }.count
+        return n >= 3 ? "Трисет" : n == 2 ? "Суперсет" : nil
+    }
 
     func lastEntry(_ exId: String, _ equipment: Equipment??) -> (entry: Entry, date: String)? {
         for s in sessions {

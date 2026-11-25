@@ -166,10 +166,18 @@ struct ExerciseCard: View {
                     .background(complete ? Theme.accent : Theme.surface2, in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 8) {
                     Text(ex.name).font(.system(size: 18, weight: .bold))
-                    HStack(spacing: 6) {
+                    let chips = HStack(spacing: 6) {
                         Chip(text: "\(ex.sets)×\(ex.reps)")
                         if ex.options == nil { Chip(text: Format.kindLabel(ex.kind), ghost: true) }
                         if complete, let d = durs[ex.id], d > 0 { Chip(text: Format.dur(d), ghost: true) }
+                    }
+                    if let label = store.data.supersetLabel(dayId, ex) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) { chips; Chip(text: label, ghost: true) }
+                            VStack(alignment: .leading, spacing: 6) { chips; Chip(text: label, ghost: true) }
+                        }
+                    } else {
+                        chips
                     }
                 }
                 Spacer(minLength: 0)

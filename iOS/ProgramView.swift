@@ -122,6 +122,7 @@ struct ProgramView: View {
         var s = "\(ex.sets)×\(ex.reps) · "
         s += ex.options.map { $0.map { Format.eqLabel(ex.kind, $0).lowercased() }.joined(separator: " / ") } ?? Format.kindLabel(ex.kind).lowercased()
         if let r = ex.rest { s += " · отдых \(Format.dur(Double(r)))" }
+        if ex.superset != nil { s += " · суперсет" }
         return s
     }
 }
@@ -155,6 +156,7 @@ extension Store {
         d.programUpdatedAt = nowMs()
         d.settingsUpdatedAt = nowMs()
         d.lastBackup = data.lastBackup
+        d.programVersion = Logic.programVersion
         d.migrate()
         data = d
         save()
@@ -171,6 +173,20 @@ struct ExerciseEditor: View {
     @State private var ex = Exercise(id: "", name: "", reps: "8-10", kind: .free)
     @State private var weight = ""
     @State private var confirmDelete = false
+
+    /// Метки суперсетов дня и одна новая.
+    private var supersets: [String] {
+        let used = store.day(dayId).exercises.compactMap(\.superset)
+        var out: [String] = []
+        for g in used where !out.contains(g) { out.append(g) }
+        out.append((1...).lazy.map { "\(dayId)-s\($0)" }.first { !out.contains($0) }!)
+        if let s = ex.superset, !out.contains(s) { out.append(s) }
+        return out
+    }
+    private func supersetTitle(_ g: String) -> String {
+        let names = store.day(dayId).exercises.filter { $0.superset == g && $0.id != ex.id }.map(\.name)
+        return names.isEmpty ? "Новый" : "С: " + names.joined(separator: ", ")
+    }
 
     var body: some View {
         NavigationStack {
@@ -194,7 +210,11 @@ struct ExerciseEditor: View {
                 }
                 Picker("Отдых после подхода", selection: Binding(get: { ex.rest ?? 0 }, set: { ex.rest = $0 == 0 ? nil : $0 })) {
                     Text("Как в настройках").tag(0)
-                    ForEach([45, 60, 90, 120, 150, 180, 240], id: \.self) { Text(Format.dur(Double($0))).tag($0) }
+                    ForEach([45, 60, 75, 90, 120, 150, 180, 240], id: \.self) { Text(Format.dur(Double($0))).tag($0) }
+                }
+                Picker("Суперсет", selection: $ex.superset) {
+                    Text("Нет").tag(String?.none)
+                    ForEach(supersets, id: \.self) { g in Text(supersetTitle(g)).tag(String?.some(g)) }
                 }
                 TextField("Заметка", text: $ex.note, axis: .vertical)
                 if original != nil {
