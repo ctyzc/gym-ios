@@ -7,6 +7,7 @@ struct WorkoutView: View {
     @State private var stats: StatsTarget?
     @State private var confirmFinish = false
     @State private var confirmReset = false
+    @State private var sheet: SheetTarget?
     var onFinished: () -> Void = {}
 
     var body: some View {
@@ -15,13 +16,11 @@ struct WorkoutView: View {
         let started = store.started(dayId)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(Format.date(Date(), "EEEEdMMMM").capitalizedFirst).font(.subheadline).foregroundStyle(Theme.muted)
-                Text("Тренировка").font(.system(size: 30, weight: .heavy)).padding(.top, 2).padding(.bottom, 14)
+                ScreenTitle(text: "Тренировка", subtitle: Format.date(Date(), "EEEEdMMMM").capitalizedFirst)
 
                 Segmented(items: store.data.program.days.map { ($0.id, $0.name) }, selection: dayId) { dayId = $0 }
 
-                ProgressView(value: Double(p.done), total: Double(max(p.total, 1)))
-                    .tint(Theme.accent).padding(.top, 12)
+                ProgressLine(fraction: Double(p.done) / Double(max(p.total, 1))).padding(.top, 16)
                 HStack(spacing: 4) {
                     Text("\(p.done) из \(p.total) подходов")
                     if let started {
@@ -32,14 +31,18 @@ struct WorkoutView: View {
                 .font(.footnote.monospacedDigit()).foregroundStyle(Theme.muted).padding(.top, 6)
 
                 if started == nil && p.done == 0 {
-                    PrimaryButton(title: "Начать тренировку") { store.start(dayId); PhoneWatch.launch() }.padding(.top, 14)
+                    PrimaryButton(title: "Начать тренировку") { store.start(dayId); PhoneWatch.launch() }.padding(.top, 16)
                     Text("Запустит секундомер, таймеры на Dynamic Island и тренировку на часах.")
                         .font(.footnote).foregroundStyle(Theme.muted).padding(.top, 8)
+                    WarmupCard { sheet = .warmup }.padding(.top, 16)
                 }
 
                 ForEach(Array(day.exercises.enumerated()), id: \.element.id) { idx, ex in
-                    ExerciseCard(dayId: dayId, ex: ex, index: idx + 1) { stats = StatsTarget(dayId: dayId, exId: ex.id, metric: .result) }
+                    ExerciseCard(dayId: dayId, ex: ex, index: idx + 1,
+                                 onStats: { stats = StatsTarget(dayId: dayId, exId: ex.id, metric: .result) },
+                                 onPhoto: { sheet = .exercise(ex.id) })
                         .padding(.top, 12)
+                        .appearStagger(idx)
                 }
 
                 if started != nil || p.done > 0 {
@@ -65,11 +68,11 @@ struct WorkoutView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 120)
+            .padding(.bottom, 20)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Theme.bg)
-        .overlay(alignment: .bottom) { RestPill(dayId: dayId).padding(.bottom, 10) }
+        .tracksBarCollapse()
+        .background(ThemedBackground())
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -78,6 +81,25 @@ struct WorkoutView: View {
         }
         .sheet(item: $summary) { SummaryView(data: $0) }
         .sheet(item: $stats) { StatsView(target: $0) }
+        .sheet(item: $sheet) { target in
+            switch target {
+            case .warmup:
+                ExerciseSheet(gallery: ExerciseLibrary.warmup, title: "Разминка", prescription: "5–7 минут",
+                              note: "3–4 минуты лёгкого кардио, затем 2–3 разминочных подхода в первом упражнении с нарастающим весом.")
+            case .exercise(let exId):
+                if let ex = day.exercises.first(where: { $0.id == exId }) {
+                    let eq = store.entry(dayId, ex).equipment
+                    ExerciseSheet(gallery: ExerciseLibrary.gallery(for: ex.id, equipment: eq), title: ex.name,
+                                  prescription: "\(ex.sets) × \(ex.reps.replacingOccurrences(of: "-", with: "–"))" + (ex.rest.map { " · отдых \(Format.dur(Double($0)))" } ?? ""),
+                                  note: ex.note)
+                }
+            }
+        }
+    }
+
+    enum SheetTarget: Identifiable, Hashable {
+        case warmup, exercise(String)
+        var id: String { switch self { case .warmup: "warmup"; case .exercise(let e): e } }
     }
 
     private func finish() {
@@ -112,45 +134,13 @@ struct NoteField: View {
     }
 }
 
-/// Плашка отдыха внизу экрана.
-struct RestPill: View {
-    @Environment(Store.self) private var store
-    let dayId: String
-    var body: some View {
-        if let end = store.restEnd(dayId) {
-            HStack(spacing: 14) {
-                Text("Отдых").font(.footnote).foregroundStyle(Theme.muted)
-                Text(timerInterval: Date.now...end, countsDown: true)
-                    .font(.system(size: 22, weight: .heavy).monospacedDigit()).foregroundStyle(Theme.accent)
-                    .frame(minWidth: 60)
-                Button("+30 с") { store.addRest(dayId) }.buttonStyle(PillButton())
-                Button("Пропустить") { store.skipRest(dayId) }.buttonStyle(PillButton())
-            }
-            .padding(.leading, 18).padding(.trailing, 8).padding(.vertical, 8)
-            .background(Theme.surface2, in: Capsule())
-            .overlay(Capsule().stroke(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 15, y: 8)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
-    }
-}
-
-struct PillButton: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 14, weight: .semibold)).lineLimit(1)
-            .padding(.horizontal, 14).frame(minHeight: 40)
-            .background(Theme.surface, in: Capsule())
-            .opacity(configuration.isPressed ? 0.6 : 1)
-    }
-}
-
 struct ExerciseCard: View {
     @Environment(Store.self) private var store
     let dayId: String
     let ex: Exercise
     let index: Int
     let onStats: () -> Void
+    let onPhoto: () -> Void
 
     var body: some View {
         let e = store.entry(dayId, ex)
@@ -158,36 +148,30 @@ struct ExerciseCard: View {
         let last = store.data.lastEntry(ex.id, .some(e.equipment))
         let tip = store.data.suggestion(ex, e)
         let durs = store.data.exDurations(dayId)
+        let media = ExerciseLibrary.media(for: ex.id, equipment: e.equipment)
+        let group = store.data.supersetLabel(dayId, ex)
         Card(highlighted: complete) {
-            HStack(alignment: .top, spacing: 12) {
-                Text("\(index)").font(.system(size: 14, weight: .bold))
-                    .frame(width: 30, height: 30)
-                    .foregroundStyle(complete ? Color.black : Theme.muted)
-                    .background(complete ? Theme.accent : Theme.surface2, in: RoundedRectangle(cornerRadius: 10))
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(ex.name).font(.system(size: 18, weight: .bold))
-                    let chips = HStack(spacing: 6) {
-                        Chip(text: "\(ex.sets)×\(ex.reps)")
-                        if ex.options == nil { Chip(text: Format.kindLabel(ex.kind), ghost: true) }
-                        if complete, let d = durs[ex.id], d > 0 { Chip(text: Format.dur(d), ghost: true) }
-                    }
-                    if let label = store.data.supersetLabel(dayId, ex) {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 6) { chips; Chip(text: label, ghost: true) }
-                            VStack(alignment: .leading, spacing: 6) { chips; Chip(text: label, ghost: true) }
+            HStack(alignment: .center, spacing: 12) {
+                Button(action: onPhoto) {
+                    ExerciseThumb(media: media, size: 56, radius: 12)
+                        .overlay {
+                            if complete {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.black.opacity(0.5))
+                                Image(systemName: "checkmark").font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.text)
+                            }
                         }
-                    } else {
-                        chips
-                    }
+                        .animation(Motion.quick, value: complete)
+                }
+                .buttonStyle(PressableStyle(pressScale: 0.92))
+                .accessibilityLabel("Техника: \(ex.name)")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title(media, e)).font(.system(size: 17, weight: .semibold)).lineLimit(2)
+                    Text(subtitle(group, complete ? durs[ex.id] : nil)).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Button(action: onStats) {
-                    Image(systemName: "chart.xyaxis.line").font(.system(size: 15, weight: .semibold))
-                        .frame(width: 36, height: 36).foregroundStyle(Theme.muted)
-                        .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 10))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Прогресс: \(ex.name)")
+                Button(action: onStats) { Image(systemName: "chart.xyaxis.line") }
+                    .buttonStyle(IconButtonStyle())
+                    .accessibilityLabel("Прогресс: \(ex.name)")
             }
             if !ex.note.isEmpty { Text(ex.note).font(.subheadline).foregroundStyle(Theme.muted).padding(.top, 10) }
             if let opts = ex.options {
@@ -225,7 +209,7 @@ struct ExerciseCard: View {
             }
             .padding(.top, 12)
             HStack(spacing: 16) {
-                Button("+ подход") { store.addSet(dayId, ex.id) }
+                Button("+ подход") { Haptics.tap(); store.addSet(dayId, ex.id) }
                 if e.sets.count > 1 { Button("− убрать") { store.removeSet(dayId, ex.id) } }
             }
             .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.muted).buttonStyle(.plain)
@@ -238,6 +222,51 @@ struct ExerciseCard: View {
                 .padding(.top, 12)
             }
         }
+    }
+}
+
+extension ExerciseCard {
+    /// «3×8–12 · тренажёр · суперсет · 4:12» — как строка исполнителя у трека.
+    func subtitle(_ group: String?, _ dur: Double?) -> String {
+        var parts = ["\(ex.sets)×\(ex.reps.replacingOccurrences(of: "-", with: "–"))"]
+        if ex.kind == .body { parts.append(Format.kindLabel(ex.kind).lowercased()) }
+        if let group { parts.append(group.lowercased()) }
+        if let dur, dur > 0 { parts.append(Format.dur(dur)) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Снаряд переключили (гоблет → штанга, гантели → штанга стоя) — название берётся у кадра.
+    func title(_ media: ExerciseMedia?, _ e: DraftEntry) -> String {
+        guard let media, e.equipment != ex.equipment, ExerciseLibrary.media(for: ex.id, equipment: ex.equipment) != media else { return ex.name }
+        return media.name
+    }
+}
+
+/// Разминка перед тренировкой: два кадра, по нажатию — шторка с техникой.
+struct WarmupCard: View {
+    let open: () -> Void
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 12) {
+                HStack(spacing: -18) {
+                    ForEach(Array(ExerciseLibrary.warmup.enumerated()), id: \.offset) { i, m in
+                        ExerciseThumb(media: m, size: 44, radius: 10)
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.panel, lineWidth: 2))
+                            .zIndex(Double(-i))
+                    }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Разминка").font(.system(size: 16, weight: .semibold))
+                    Text("5–7 мин · кардио и разминочные подходы").font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .padding(12)
+            .glassPanel(cornerRadius: Theme.radius, interactive: true)
+            .foregroundStyle(Theme.text)
+        }
+        .buttonStyle(PressableStyle(pressScale: 0.98))
     }
 }
 
@@ -263,15 +292,16 @@ struct SetRow: View {
                 store.setReps(dayId, ex.id, index, $0.map { Int($0) })
             }
             Button {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                Haptics.thud()
                 store.toggle(dayId, ex.id, index)
             } label: {
-                Image(systemName: "checkmark").font(.system(size: 20, weight: .heavy))
-                    .frame(width: 48, height: 48)
-                    .foregroundStyle(set.done ? Color.black : Color(white: 0.3))
-                    .background(set.done ? Theme.accent : Theme.surface2, in: RoundedRectangle(cornerRadius: 12))
+                Image(systemName: "checkmark").font(.system(size: 18, weight: .bold))
+                    .frame(width: 46, height: 46)
+                    .foregroundStyle(set.done ? Theme.onAccent : Color.white.opacity(0.35))
+                    .background(Circle().fill(set.done ? Theme.accent : Theme.surface2))
+                    .animation(Motion.quick, value: set.done)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle(pressScale: 0.86))
             .accessibilityLabel("Подход \(index + 1) выполнен")
         }
     }

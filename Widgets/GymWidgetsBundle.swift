@@ -11,8 +11,8 @@ struct GymWidgetsBundle: WidgetBundle {
     }
 }
 
-private let lime = Color(red: 198 / 255, green: 244 / 255, blue: 50 / 255)
-private let muted = Color(red: 139 / 255, green: 146 / 255, blue: 161 / 255)
+private let lime = Color(red: 0.96, green: 0.965, blue: 0.975)  // акцент как в IMusic: белый
+private let muted = Color(red: 0.58, green: 0.6, blue: 0.65)
 private let chip = Color.white.opacity(0.12)
 
 private func fmt(_ v: Double) -> String {
@@ -38,7 +38,7 @@ struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutAttributes.self) { ctx in
             LockScreenView(ctx: ctx)
-                .activityBackgroundTint(Color(red: 0.06, green: 0.07, blue: 0.08))
+                .activityBackgroundTint(Color(red: 0.035, green: 0.039, blue: 0.051))
                 .activitySystemActionForegroundColor(lime)
         } dynamicIsland: { ctx in
             DynamicIsland {

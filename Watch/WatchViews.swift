@@ -2,9 +2,10 @@ import SwiftUI
 import WatchKit
 
 enum WTheme {
-    static let accent = Color(red: 198 / 255, green: 244 / 255, blue: 50 / 255)
-    static let muted = Color(red: 139 / 255, green: 146 / 255, blue: 161 / 255)
-    static let surface = Color(red: 29 / 255, green: 32 / 255, blue: 39 / 255)
+    // как в IMusic: монохром, акцент — белый
+    static let accent = Color(red: 0.96, green: 0.965, blue: 0.975)
+    static let muted = Color(red: 0.58, green: 0.6, blue: 0.65)
+    static let surface = Color(red: 0.094, green: 0.102, blue: 0.125)
 }
 
 struct HomeView: View {
@@ -250,7 +251,7 @@ struct WatchExerciseView: View {
                             Text("\(i + 1)").font(.caption.weight(.bold)).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
-                        .tint(e.sets[i].done ? WTheme.accent : (i == current ? .white : .gray))
+                        .tint(e.sets[i].done ? WTheme.accent : (i == current ? Color(white: 0.62) : Color(white: 0.35)))
                     }
                 }
 
@@ -294,9 +295,6 @@ struct WatchExerciseView: View {
     }
 }
 
-extension Array {
-    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
-}
 
 struct WatchSummaryView: View {
     let info: SummaryInfo

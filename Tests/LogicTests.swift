@@ -205,6 +205,24 @@ final class LogicTests: XCTestCase {
         try? FileManager.default.removeItem(at: url)
     }
 
+    /// У каждого упражнения программы есть фото, и все кадры (с вариантами) лежат в каталоге ассетов.
+    func testEveryExerciseHasFrames() {
+        let assets = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("iOS/Assets.xcassets/Exercises")
+        for day in Logic.defaultProgram().days {
+            for ex in day.exercises {
+                XCTAssertNotNil(ExerciseLibrary.media(for: ex.id, equipment: ex.equipment), "нет фото: \(ex.id)")
+                for m in ExerciseLibrary.gallery(for: ex.id, equipment: ex.equipment) + ExerciseLibrary.warmup {
+                    for f in m.frames {
+                        XCTAssertTrue(FileManager.default.fileExists(atPath: assets.appendingPathComponent("\(f).imageset/\(f).jpg").path), "нет кадра \(f)")
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(ExerciseLibrary.media(for: "squat", equipment: .barbell)?.slug, "back-squat")
+        XCTAssertEqual(ExerciseLibrary.media(for: "squat", equipment: .dumbbell)?.slug, "goblet-squat")
+    }
+
     func testEndDraftStopsOtherDevice() {
         var watch = AppData()
         let b = ex(watch, "bench")

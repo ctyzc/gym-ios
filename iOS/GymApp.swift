@@ -96,24 +96,3 @@ struct GymApp: App {
         UIApplication.shared.isIdleTimerDisabled = active && phase == .active
     }
 }
-
-struct RootView: View {
-    @Environment(Store.self) private var store
-    @State private var tab = 0
-    @State private var dayId = ""
-
-    var body: some View {
-        TabView(selection: $tab) {
-            Tab("Тренировка", systemImage: "dumbbell", value: 0) {
-                WorkoutView(dayId: Binding(get: { dayId.isEmpty ? store.data.nearestDayId() : dayId }, set: { dayId = $0 })) {
-                    dayId = ""
-                }
-            }
-            Tab("История", systemImage: "clock", value: 1) { HistoryView() }
-            Tab("Программа", systemImage: "slider.horizontal.3", value: 2) { ProgramView() }
-        }
-        .onOpenURL { url in
-            if url.host == "workout" { tab = 0 }
-        }
-    }
-}

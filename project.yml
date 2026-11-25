@@ -134,6 +134,7 @@ targets:
       - Tests
       - path: Shared
         excludes: [Activity/**, Connectivity.swift]
+      - iOS/ExerciseMedia.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.ctyzc.gym.tests

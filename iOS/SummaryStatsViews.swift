@@ -37,7 +37,7 @@ struct SummaryView: View {
                                 Text(c.text).font(.subheadline.weight(c.dir == .up || c.dir == .down ? .bold : .semibold).monospacedDigit())
                                     .foregroundStyle(c.dir == .up ? Theme.accent : c.dir == .down ? Theme.text : Theme.muted)
                                 if c.record {
-                                    Text("рекорд").font(.caption.weight(.heavy)).foregroundStyle(.black)
+                                    Text("рекорд").font(.caption.weight(.heavy)).foregroundStyle(Theme.onAccent)
                                         .padding(.horizontal, 8).padding(.vertical, 1).background(Theme.accent, in: Capsule())
                                 }
                             }
@@ -51,7 +51,7 @@ struct SummaryView: View {
             }
             .padding(20)
         }
-        .background(Theme.surface)
+        .presentationBackground(.regularMaterial)
         .presentationDetents([.large])
     }
 }
@@ -146,7 +146,7 @@ struct StatsView: View {
                 }
                 .padding(16)
             }
-            .background(Theme.surface)
+            .presentationBackground(.regularMaterial)
             .navigationTitle(ex.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Закрыть") { dismiss() } } }

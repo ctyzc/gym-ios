@@ -16,7 +16,7 @@ struct HistoryView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("История").font(.system(size: 30, weight: .heavy)).padding(.bottom, 14)
+                    ScreenTitle(text: "История")
                     if sessions.isEmpty {
                         VStack(spacing: 8) {
                             Text("🏋️").font(.system(size: 44))
@@ -33,10 +33,11 @@ struct HistoryView: View {
                         if tab == 0 { log.id("list") } else { timeView }
                     }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 40)
+                .padding(.horizontal, 16).padding(.bottom, 20)
             }
+            .tracksBarCollapse()
         }
-        .background(Theme.bg)
+        .background(ThemedBackground())
         .task { bodyWeight = await PhoneHealth.bodyWeight().map { ($0 * 10).rounded() / 10 } }
         .sheet(item: $editing) { SessionEditView(session: $0) }
         .sheet(item: $stats) { StatsView(target: $0) }
@@ -233,7 +234,7 @@ struct SessionEditView: View {
                 .padding(.horizontal, 16).padding(.bottom, 40)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Theme.bg)
+            .background(ThemedBackground())
             .navigationTitle(session.dayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

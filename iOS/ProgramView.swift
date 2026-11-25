@@ -26,7 +26,8 @@ struct ProgramView: View {
                 dataSection
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .tracksBarCollapse()
+            .background(ThemedBackground())
             .navigationTitle("Программа")
             .toolbar { EditButton() }
             .sheet(item: $editing) { ExerciseEditor(dayId: $0.dayId, original: $0.exercise) }
@@ -54,9 +55,12 @@ struct ProgramView: View {
                     Section(day.name) {
                         ForEach(day.exercises) { ex in
                             Button { editing = EditTarget(dayId: day.id, exercise: ex) } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(ex.name).fontWeight(.semibold).foregroundStyle(Theme.text)
-                                    Text(desc(ex)).font(.footnote).foregroundStyle(Theme.muted)
+                                HStack(spacing: 12) {
+                                    ExerciseThumb(media: ExerciseLibrary.media(for: ex.id, equipment: ex.equipment), size: 40, radius: 9)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(ex.name).fontWeight(.semibold).foregroundStyle(Theme.text)
+                                        Text(desc(ex)).font(.footnote).foregroundStyle(Theme.muted)
+                                    }
                                 }
                             }
                         }
@@ -64,6 +68,7 @@ struct ProgramView: View {
                         .onDelete { idx in for i in idx { store.deleteExercise(day.id, day.exercises[i].id) } }
                         Button("+ Добавить упражнение") { editing = EditTarget(dayId: day.id, exercise: nil) }.foregroundStyle(Theme.accent)
                     }
+                    .listRowBackground(Theme.panel.opacity(0.9))
                 }
 
     }
@@ -81,6 +86,7 @@ struct ProgramView: View {
                 } header: { Text("Отдых между подходами") } footer: {
                     Text("Свой отдых для упражнения задаётся в его настройках. По окончании отдыха придёт уведомление — оно же появится на часах.")
                 }
+                .listRowBackground(Theme.panel.opacity(0.9))
 
     }
 
@@ -105,6 +111,7 @@ struct ProgramView: View {
                          ? "История, программа и настройки отдыха общие с сайтом и другими устройствами с этим токеном."
                          : "Вставьте тот же токен GitHub, что и на сайте, — история и программа станут общими. Токен хранится в связке ключей этого iPhone.")
                 }
+                .listRowBackground(Theme.panel.opacity(0.9))
 
     }
 
@@ -116,6 +123,7 @@ struct ProgramView: View {
                 } header: { Text("Данные") } footer: {
                     if let b = store.data.lastBackup { Text("Последняя копия: \(Format.date(Date(timeIntervalSince1970: Double(b) / 1000), "dMMMMy"))") }
                 }
+                .listRowBackground(Theme.panel.opacity(0.9))
     }
 
     private func desc(_ ex: Exercise) -> String {

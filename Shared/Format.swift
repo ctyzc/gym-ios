@@ -1,5 +1,9 @@
 import Foundation
 
+extension Array {
+    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+}
+
 enum Format {
     static func eqLabel(_ kind: Kind, _ eq: Equipment) -> String {
         switch eq {

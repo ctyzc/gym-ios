@@ -19,8 +19,8 @@ struct NextWorkoutProvider: TimelineProvider {
     }
 }
 
-private let lime = Color(red: 198 / 255, green: 244 / 255, blue: 50 / 255)
-private let muted = Color(red: 139 / 255, green: 146 / 255, blue: 161 / 255)
+private let lime = Color(red: 0.96, green: 0.965, blue: 0.975)  // акцент как в IMusic: белый
+private let muted = Color(red: 0.58, green: 0.6, blue: 0.65)
 
 private func ago(_ iso: String?) -> String? {
     guard let iso, let d = ISO.parse(iso) else { return nil }
@@ -86,7 +86,7 @@ struct NextWorkoutView: View {
                 }
             }
         }
-        .containerBackground(for: .widget) { Color(red: 11 / 255, green: 12 / 255, blue: 15 / 255) }
+        .containerBackground(for: .widget) { Color(red: 0.035, green: 0.039, blue: 0.051) }
     }
 
     @ViewBuilder private func mainInfo(_ s: WidgetSnapshot?) -> some View {
