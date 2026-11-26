@@ -20,20 +20,20 @@ struct WorkoutView: View {
 
                 Segmented(items: store.data.program.days.map { ($0.id, $0.name) }, selection: dayId) { dayId = $0 }
 
-                ProgressLine(fraction: Double(p.done) / Double(max(p.total, 1))).padding(.top, 16)
-                HStack(spacing: 4) {
-                    Text("\(p.done) из \(p.total) подходов")
-                    if let started {
-                        Text("· идёт")
-                        Text(Date(timeIntervalSince1970: Double(started) / 1000), style: .timer).foregroundStyle(Theme.text)
+                if started != nil || p.done > 0 {
+                    ProgressLine(fraction: Double(p.done) / Double(max(p.total, 1))).padding(.top, 16)
+                    HStack(spacing: 4) {
+                        Text("\(p.done) из \(p.total) подходов")
+                        if let started {
+                            Text("· идёт")
+                            Text(Date(timeIntervalSince1970: Double(started) / 1000), style: .timer).foregroundStyle(Theme.text)
+                        }
                     }
+                    .font(.footnote.monospacedDigit()).foregroundStyle(Theme.muted).padding(.top, 6)
                 }
-                .font(.footnote.monospacedDigit()).foregroundStyle(Theme.muted).padding(.top, 6)
 
                 if started == nil && p.done == 0 {
                     PrimaryButton(title: "Начать тренировку") { store.start(dayId); PhoneWatch.launch() }.padding(.top, 16)
-                    Text("Запустит секундомер, таймеры на Dynamic Island и тренировку на часах.")
-                        .font(.footnote).foregroundStyle(Theme.muted).padding(.top, 8)
                     WarmupCard { sheet = .warmup }.padding(.top, 16)
                 }
 
@@ -281,7 +281,6 @@ struct SetRow: View {
     var body: some View {
         let target = store.data.targetReps(ex, entry, index)
         HStack(spacing: 8) {
-            Text("\(index + 1)").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.muted).frame(width: 22)
             if ex.kind != .body {
                 NumField(value: set.w, placeholder: "0", unit: Format.unit(ex.kind, entry.equipment), done: set.done) {
                     store.setWeight(dayId, ex.id, index, $0)
