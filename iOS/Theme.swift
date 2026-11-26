@@ -206,7 +206,7 @@ struct ProgressLine: View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.14))
-                Capsule().fill(Theme.accent).frame(width: max(4, g.size.width * min(max(fraction, 0), 1)))
+                Capsule().fill(Theme.accent).frame(width: fraction > 0 ? max(4, g.size.width * min(fraction, 1)) : 0)
             }
         }
         .frame(height: 4)
